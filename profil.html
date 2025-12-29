@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profilim | Pist & Asfalt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Inter:wght@400;900&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000;
+            color: white;
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .ticket-cut {
+            clip-path: polygon(0% 0%, 100% 0%, 100% 70%, 95% 75%, 100% 80%, 100% 100%, 0% 100%, 0% 80%, 5% 75%, 0% 70%);
+        }
+    </style>
+</head>
+
+<body class="p-6">
+    <div class="max-w-4xl mx-auto">
+        <div class="flex justify-between items-start mb-10">
+            <div>
+                <h1 id="user-name" class="logo text-3xl text-orange-600 italic uppercase leading-none">YÜKLENİYOR...
+                </h1>
+                <p class="text-zinc-500 text-[10px] font-bold tracking-widest mt-2 uppercase">Resmi Katılımcı Profili
+                </p>
+            </div>
+            <button onclick="window.location.href='index.html'"
+                class="bg-zinc-900 border border-zinc-800 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase hover:bg-white hover:text-black transition">Geri
+                Dön</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
+            <div class="bg-zinc-900/50 p-8 rounded-[2rem] border border-zinc-800">
+                <p class="text-zinc-500 text-[10px] font-bold uppercase mb-1">Mevcut Bakiye</p>
+                <h2 id="user-balance" class="text-4xl font-black italic">0 TL</h2>
+            </div>
+            <div class="bg-zinc-900/50 p-8 rounded-[2rem] border border-zinc-800">
+                <p class="text-zinc-500 text-[10px] font-bold uppercase mb-1">Toplam Bilet</p>
+                <h2 id="ticket-count" class="text-4xl font-black text-orange-600 italic">0</h2>
+            </div>
+        </div>
+
+        <h3 class="logo text-lg mb-6 text-zinc-500 italic uppercase">Biletlerim</h3>
+        <div id="ticket-container" class="space-y-4"></div>
+    </div>
+
+    <div id="qr-modal"
+        class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+        <div
+            class="bg-zinc-900 border border-zinc-800 w-full max-w-xs rounded-[3rem] p-8 text-center relative shadow-2xl">
+            <button onclick="closeQR()" class="absolute -top-12 right-0 text-white text-3xl">✕</button>
+            <h3 id="qr-event-title" class="logo text-orange-600 text-lg uppercase mb-6">ETKİNLİK</h3>
+            <div class="bg-white p-4 rounded-3xl inline-block mb-6"><img id="qr-image" src="" class="w-40 h-40"></div>
+            <p id="qr-ticket-code" class="text-white font-mono tracking-widest text-sm mb-2 font-black">KOD</p>
+        </div>
+    </div>
+
+    <div id="detail-modal"
+        class="fixed inset-0 z-[150] hidden flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+        <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-[3rem] p-8 relative shadow-2xl">
+            <button onclick="closeDetail()"
+                class="absolute top-6 right-6 text-zinc-500 hover:text-white transition text-2xl">✕</button>
+            <div class="text-center mb-6">
+                <h3 class="logo text-orange-600 text-sm uppercase tracking-[0.3em] mb-2 text-center">Bilet Detayları
+                </h3>
+                <p id="detail-name" class="text-white font-black text-2xl uppercase italic leading-none text-center">
+                    ETKİNLİK</p>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-zinc-800/50 p-4 rounded-2xl border border-zinc-800 text-center">
+                    <p class="text-[9px] text-zinc-500 uppercase font-black mb-1">Bilet Sayısı</p>
+                    <p id="detail-count" class="text-white font-bold">1 Adet</p>
+                </div>
+                <div class="bg-zinc-800/50 p-4 rounded-2xl border border-zinc-800 text-center">
+                    <p class="text-[9px] text-zinc-500 uppercase font-black mb-1">Toplam Ücret</p>
+                    <p id="detail-price" class="text-orange-600 font-bold">500 TL</p>
+                </div>
+            </div>
+            <button onclick="closeDetail()"
+                class="w-full bg-white text-black py-4 rounded-2xl font-black uppercase tracking-widest">Kapat</button>
+        </div>
+    </div>
+    <script src="script.js"></script>
+    <script>
+        function loadProfile() {
+            // Hafızayı anlık tazele
+            const userData = localStorage.getItem('user');
+            if (!userData) {
+                console.log("Kullanıcı bulunamadı");
+                return;
+            }
+
+            const user = JSON.parse(userData);
+            
+            // Bilgileri bas
+            document.getElementById('user-name').innerText = user.name || "İsimsiz";
+            document.getElementById('user-balance').innerText = (user.balance || 0) + " TL";
+            
+            const tickets = user.tickets || [];
+            document.getElementById('ticket-count').innerText = tickets.length;
+
+            const container = document.getElementById('ticket-container');
+            
+            if (tickets.length === 0) {
+                container.innerHTML = `<div class="p-20 text-center border border-zinc-900 rounded-[2rem] text-zinc-700 italic">Henüz biletin yok reis.</div>`;
+                return;
+            }
+
+            // Biletleri listele (Senin şık tasarımına geri döndürdüm)
+            container.innerHTML = tickets.map((t, index) => {
+                const safeName = (t.etkinlik || t.title || "Etkinlik").replace(/'/g, "\\'");
+                return `
+                <div class="ticket-cut bg-zinc-900 border border-zinc-800 p-6 flex justify-between items-center mb-4 relative">
+                    <div class="absolute top-0 left-0 w-1 h-full bg-orange-600"></div>
+                    <div class="text-left ml-4">
+                        <p class="text-orange-600 text-[10px] font-black uppercase mb-1">${t.tarih || '2025'}</p>
+                        <h4 class="text-xl font-black italic uppercase text-white">${t.etkinlik || t.title}</h4>
+                        <p class="text-zinc-500 text-[9px]">KOD: ${t.kod || 'RP-0000'}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="showDetail('${safeName}', ${t.fiyat || 0}, ${t.adet || 1})" class="bg-zinc-800 text-white text-[9px] font-black px-4 py-2 rounded-lg hover:bg-zinc-700">DETAY</button>
+                        <button onclick="showQR('${t.kod}', '${safeName}')" class="bg-white text-black text-[9px] font-black px-4 py-2 rounded-lg hover:bg-orange-600 hover:text-white transition">QR KOD</button>
+                        <button onclick="refundTicket(${index})" class="bg-red-600/10 text-red-600 text-[9px] font-black px-4 py-2 rounded-lg hover:bg-red-600 hover:text-white">İADE</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // DİKKAT: Sayfa yüklendiğinde çalıştır
+        window.onload = function() {
+            loadProfile();
+        };
+
+        // Modal Fonksiyonları
+        function showQR(kod, etkinlik) {
+            document.getElementById('qr-image').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${kod}`;
+            document.getElementById('qr-event-title').innerText = etkinlik;
+            document.getElementById('qr-ticket-code').innerText = "KOD: " + kod;
+            document.getElementById('qr-modal').classList.remove('hidden');
+        }
+
+        function showDetail(ad, fiyat, adet) {
+            document.getElementById('detail-name').innerText = ad;
+            document.getElementById('detail-count').innerText = adet + " Adet";
+            document.getElementById('detail-price').innerText = (fiyat * adet) + " TL";
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeQR() { document.getElementById('qr-modal').classList.add('hidden'); }
+        function closeDetail() { document.getElementById('detail-modal').classList.add('hidden'); }
+
+        function refundTicket(index) {
+            let user = JSON.parse(localStorage.getItem('user'));
+            const bilet = user.tickets[index];
+            if (confirm(`${bilet.etkinlik || bilet.title} biletini iade etmek istediğine emin misin?`)) {
+                user.balance += (bilet.fiyat * (bilet.adet || 1));
+                user.tickets.splice(index, 1);
+                localStorage.setItem('user', JSON.stringify(user));
+                loadProfile(); // Sayfayı yenilemeden listeyi tazele
+            }
+        }
+    </script>
+</body>
+</html>

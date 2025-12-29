@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pist & Asfalt | Festival</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Inter:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #000; color: white; }
+        .logo { font-family: 'Orbitron', sans-serif; }
+        .group:hover .dropdown-menu { display: block; }
+        .dropdown-menu::before { content: ""; position: absolute; top: -10px; left: 0; width: 100%; height: 10px; }
+        /* Harita Seçim Alanı Stili */
+        #map-selector { width: 100%; height: 200px; background: #18181b; border-radius: 1rem; border: 2px dashed #3f3f46; cursor: crosshair; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; }
+        #map-selector:hover { border-color: #ea580c; }
+    </style>
+</head>
+<body>
+
+    <nav class="border-b border-zinc-800 p-5 sticky top-0 bg-black/95 backdrop-blur-md z-50">
+        <div class="container mx-auto flex justify-between items-center w-full">
+            <h1 class="logo text-orange-600 text-2xl font-bold cursor-pointer shrink-0" onclick="location.reload()">PİST & ASFALT</h1>
+            <div id="auth-check" class="flex items-center gap-4"></div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto px-4 py-12">
+        <div class="flex flex-wrap gap-3 mb-10">
+            <button onclick="filterEvents('all')" class="bg-zinc-800 px-6 py-2 rounded-full text-[10px] font-black uppercase hover:bg-orange-600 transition">Hepsi</button>
+            <button onclick="filterEvents('araba')" class="bg-zinc-800 px-6 py-2 rounded-full text-[10px] font-black uppercase hover:bg-orange-600 transition">🏎️ Arabalar</button>
+            <button onclick="filterEvents('motosiklet')" class="bg-zinc-800 px-6 py-2 rounded-full text-[10px] font-black uppercase hover:bg-orange-600 transition">🏍️ Motorlar</button>
+        </div>
+
+        <div id="event-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+        
+        <hr class="border-zinc-800 my-10"> 
+        
+        <div class="bg-zinc-900 p-8 rounded-3xl border border-zinc-800 max-w-2xl mx-auto mb-20">
+            <h2 class="text-2xl font-black italic uppercase mb-6 text-orange-500">Yeni Etkinlik Oluştur</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="text" id="new-title" placeholder="Etkinlik Adı" class="bg-zinc-800 p-3 rounded-xl border border-zinc-700 outline-none text-white text-sm">
+                <input type="number" id="new-price" placeholder="Fiyat (TL)" class="bg-zinc-800 p-3 rounded-xl border border-zinc-700 outline-none text-white text-sm">
+                
+                <div class="md:col-span-2 space-y-2">
+                    <label class="text-[10px] text-zinc-500 font-bold uppercase ml-2">Haritadan Konum Seç</label>
+                    <div id="map-selector" onclick="selectLocationFromMap()">
+                        <div id="map-placeholder" class="text-zinc-500 text-center p-4">
+                            <p class="text-2xl mb-2">📍</p>
+                            <p class="text-xs">Haritayı açmak ve konum işaretlemek için tıkla</p>
+                        </div>
+                        <div id="selected-address-badge" class="hidden absolute bottom-2 left-2 right-2 bg-orange-600 text-white p-2 rounded-lg text-[10px] font-bold"></div>
+                    </div>
+                    <input type="hidden" id="new-city"> </div>
+
+                <input type="text" id="new-venue" placeholder="Mekan Detayı (Örn: Giriş Kat)" class="bg-zinc-800 p-3 rounded-xl border border-zinc-700 outline-none text-white text-sm">
+                <input type="text" id="new-date" placeholder="Tarih (Örn: 20 Ekim 2026)" class="bg-zinc-800 p-3 rounded-xl border border-zinc-700 outline-none text-white text-sm">
+                
+                <select id="new-type" class="bg-zinc-800 p-3 rounded-xl border border-zinc-700 outline-none text-white text-sm">
+                    <option value="araba">Araba</option>
+                    <option value="motosiklet">Motosiklet</option>
+                </select>
+                
+                <div class="md:col-span-1">
+                    <input type="file" id="new-event-file" accept="image/*" class="hidden" onchange="previewNewEventImage(this)">
+                    <button onclick="document.getElementById('new-event-file').click()" class="w-full h-full bg-zinc-800 p-3 rounded-xl border border-zinc-700 text-zinc-400 text-sm flex justify-between items-center hover:border-orange-600 transition">
+                        <span id="new-event-file-name" class="truncate">Resim Seç...</span>
+                        <span class="bg-zinc-700 text-white px-3 py-1 rounded-lg text-[10px] shrink-0">GÖZ AT</span>
+                    </button>
+                </div>
+
+                <button onclick="addNewEvent()" class="bg-white text-black font-black py-4 rounded-xl uppercase hover:bg-orange-600 hover:text-white transition md:col-span-2 text-sm mt-2">
+                    🚀 Etkinliği Yayınla
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div id="map-modal" class="fixed inset-0 z-[110] hidden flex items-center justify-center bg-black/95 p-4">
+        <div class="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-3xl p-6 relative">
+            <button onclick="closeMapModal()" class="absolute top-4 right-4 text-white hover:text-orange-600 font-bold">KAPAT</button>
+            <h3 class="text-orange-500 font-black uppercase italic mb-4">Konum İşaretle</h3>
+            <div class="space-y-4">
+                <input type="text" id="map-search-input" placeholder="Şehir veya yer ara..." class="w-full bg-zinc-800 p-3 rounded-xl border border-zinc-700 outline-none text-white text-sm">
+                <button onclick="searchAndMark()" class="w-full bg-orange-600 text-white font-bold py-2 rounded-xl text-xs">HARİTADA BUL VE SEÇ</button>
+                <p class="text-[10px] text-zinc-500">Not: Gerçek bir harita entegrasyonu için API anahtarı gerekir. Bu sistem simüle edilmiş hassas konum seçimi yapar.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="event-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
+        <div class="bg-zinc-900 border border-zinc-800 w-full max-w-2xl rounded-3xl overflow-hidden relative shadow-2xl">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-white bg-black/50 w-10 h-10 rounded-full hover:bg-orange-600 transition z-10">✕</button>
+            <img id="modal-img" src="" class="w-full h-64 object-cover">
+            <div class="p-8">
+                <h2 id="modal-title" class="logo text-3xl text-orange-600 mb-6 uppercase italic"></h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-zinc-300 text-sm mb-8 bg-black/30 p-4 rounded-2xl">
+                    <p><strong>📍 Konum:</strong> <span id="modal-location"></span></p>
+                    <p><strong>📅 Tarih:</strong> <span id="modal-date"></span></p>
+                    <p><strong>👤 Org:</strong> <span id="modal-org"></span></p>
+                    <p><strong>🎫 Fiyat:</strong> <span id="modal-price"></span> TL</p>
+                </div>
+                <div class="flex flex-col gap-3">
+<button id="modal-map" class="w-full bg-zinc-800 text-white text-center font-bold py-3 rounded-xl hover:bg-white hover:text-black transition uppercase text-xs tracking-widest">
+    📍 KONUMU HARİTADA GÖSTER
+</button>
+    
+    <div class="flex gap-3">
+        <button id="modal-pay-balance" class="flex-1 bg-orange-600 text-white font-black py-4 rounded-xl hover:bg-orange-700 transition uppercase text-[10px] tracking-widest">
+            BAKİYE İLE ÖDE
+        </button>
+        <a id="modal-pay-card" href="odeme.html" class="flex-1 bg-white text-black font-black py-4 rounded-xl hover:bg-orange-600 hover:text-white transition text-center flex items-center justify-center uppercase text-[10px] tracking-widest">
+            BİLET AL (KART)
+        </a>
+    </div>
+</div>
+                
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Güvenli Ödeme | Pist & Asfalt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0a0a0a; color: white; }
+        .heading { font-family: 'Orbitron', sans-serif; }
+        .input-field { background: #18181b; border: 1px solid #27272a; padding: 12px; border-radius: 8px; width: 100%; outline: none; transition: 0.3s; }
+        .input-field:focus { border-color: #ea580c; box-shadow: 0 0 10px rgba(234, 88, 12, 0.2); }
+    </style>
+</head>
+<body class="p-4 md:p-10 flex items-center justify-center min-h-screen">
+    <div class="max-w-4xl w-full bg-zinc-900 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row">
+        
+        <div class="p-8 bg-orange-600 md:w-1/3 flex flex-col justify-between text-black">
+            <div>
+                <h2 class="heading text-2xl mb-4 uppercase text-black font-bold">BİLET ÖZETİ</h2>
+                <div class="space-y-2">
+                    <p id="event-name" class="font-black text-xl italic uppercase font-bold">YÜKLENİYOR...</p>
+                    <p id="event-date" class="font-bold opacity-80 italic">--/--/--</p>
+                </div>
+            </div>
+            <div class="mt-10 pt-4 border-t border-black/20">
+                <p class="font-bold uppercase text-xs">Toplam Ödenecek</p>
+                <p id="total-price" class="heading text-4xl">0 TL</p>
+            </div>
+        </div>
+
+        <div class="p-8 md:w-2/3">
+            <h3 class="heading text-xl mb-6 text-orange-500 uppercase">KART BİLGİLERİ</h3>
+            <form id="payment-form" class="space-y-4">
+                <div>
+                    <label class="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Bilet Adedi</label>
+                    <input type="number" id="ticket-count" value="1" min="1" max="10" class="input-field" oninput="calculatePrice()">
+                </div>
+                <div>
+                    <label class="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Kart Sahibi</label>
+                    <input type="text" placeholder="AD SOYAD" class="input-field uppercase" required>
+                </div>
+                <div>
+                    <label class="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Kart Numarası</label>
+                    <input type="text" id="card-number" placeholder="0000 0000 0000 0000" maxlength="19" class="input-field" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Son Kullanma</label>
+                        <input type="text" id="expiry" placeholder="AA/YY" maxlength="5" class="input-field" required>
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">CVV</label>
+                        <input type="password" maxlength="3" placeholder="***" class="input-field" required>
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-4 rounded-xl transition mt-4 shadow-lg active:scale-95 uppercase tracking-widest">
+                    Ödemeyi Onayla ve Bilet Al
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // URL'den verileri çekiyoruz
+        const urlParams = new URLSearchParams(window.location.search);
+        const eventTitle = urlParams.get('title') || "Bilinmeyen Etkinlik";
+        const eventPrice = parseInt(urlParams.get('price')) || 0;
+        const eventDate = urlParams.get('date') || "Tarih Yok";
+        const initialQty = parseInt(urlParams.get('qty')) || 1;
+
+        // Sayfayı Doldur
+        document.getElementById('event-name').innerText = eventTitle;
+        document.getElementById('event-date').innerText = eventDate;
+        document.getElementById('ticket-count').value = initialQty;
+
+        function calculatePrice() {
+            const count = document.getElementById('ticket-count').value;
+            document.getElementById('total-price').innerText = (count * eventPrice) + " TL";
+        }
+        calculatePrice();
+
+        // Kart ve Tarih Formatlama (AA/YY)
+        document.getElementById('card-number').addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim();
+        });
+        document.getElementById('expiry').addEventListener('input', (e) => {
+            let v = e.target.value.replace(/\D/g, '');
+            if (v.length >= 2) e.target.value = v.substring(0, 2) + '/' + v.substring(2, 4);
+        });
+
+        // FORM GÖNDERME (BİLETİ KAYDETME)
+        document.getElementById('payment-form').onsubmit = (e) => {
+            e.preventDefault();
+
+            let user = JSON.parse(localStorage.getItem('user'));
+            if (!user) return alert("Giriş yapmalısın!");
+
+            const adet = parseInt(document.getElementById('ticket-count').value);
+            if (!user.tickets) user.tickets = [];
+
+            // Bilet listesine ekle
+            user.tickets.push({
+                id: Date.now(),
+                etkinlik: eventTitle,
+                fiyat: eventPrice,
+                tarih: eventDate,
+                kod: "CRD-" + Math.random().toString(36).substring(2, 8).toUpperCase(),
+                adet: adet
+            });
+
+            localStorage.setItem('user', JSON.stringify(user));
+
+            alert('🏁 ÖDEME BAŞARILI! \nBiletlerin profiline eklendi.');
+            window.location.href = 'profil.html';
+        };
+    </script>
+</body>
+</html>
